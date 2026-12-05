@@ -28,7 +28,7 @@ Run manually against a live proxy before opening a PR.
 
 ```bash
 # Ensure the CLI is installed and initialized
-# Full setup guide: https://agentsecrets.theseventeen.co/docs
+# Full setup guide: https://agentsecrets.tech/docs
 
 # If you don't have a project yet:
 agentsecrets project create test
@@ -72,7 +72,7 @@ End-to-end scripts that verify the SDK works against real APIs.
 
 ```bash
 # Ensure the CLI is installed and initialized
-# Full setup guide: https://agentsecrets.theseventeen.co/docs
+# Full setup guide: https://agentsecrets.tech/docs
 
 # If you don't have a project yet:
 agentsecrets project create my-app

@@ -6,8 +6,8 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Node 18+](https://img.shields.io/badge/node-18+-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 
-**Website:** [agentsecrets.theseventeen.co](https://agentsecrets.theseventeen.co) &nbsp;|&nbsp;
-**Docs:** [agentsecrets.theseventeen.co/docs](https://agentsecrets.theseventeen.co/docs) &nbsp;|&nbsp;
+**Website:** [agentsecrets.tech](https://agentsecrets.tech) &nbsp;|&nbsp;
+**Docs:** [agentsecrets.tech/docs](https://agentsecrets.tech/docs) &nbsp;|&nbsp;
 **Blog:** [engineering.theseventeen.co](https://engineering.theseventeen.co) &nbsp;|&nbsp;
 **CLI:** [github.com/The-17/agentsecrets](https://github.com/The-17/agentsecrets) &nbsp;|&nbsp;
 **Built by:** [theseventeen.co](https://theseventeen.co) &nbsp;|&nbsp;
@@ -26,7 +26,7 @@ No `.env` files. No `process.env`. No `vault.get()`. Just: make the call.
 ## Prerequisites
 
 You need the AgentSecrets CLI installed and a proxy running before using this SDK.
-Full setup guide: [agentsecrets.theseventeen.co/docs](https://agentsecrets.theseventeen.co/docs)
+Full setup guide: [agentsecrets.tech/docs](https://agentsecrets.tech/docs)
 
 ```bash
 # 1. Install the CLI (pick one)
@@ -102,7 +102,7 @@ See [docs/EXAMPLES.md](./docs/EXAMPLES.md) for a complete walkthrough of every f
 
 ## Further Reading
 
-- [AgentSecrets CLI docs](https://agentsecrets.theseventeen.co/docs)
+- [AgentSecrets CLI docs](https://agentsecrets.tech/docs)
 - [Engineering Blog](https://engineering.theseventeen.co)
 - [GitHub — The-17/agentsecrets](https://github.com/The-17/agentsecrets)
 - [The Seventeen](https://theseventeen.co)
