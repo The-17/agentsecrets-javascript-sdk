@@ -148,7 +148,7 @@ The mock records key names only. It never stores a value.
 | `workspace` | `AGENTSECRETS_WORKSPACE` | Workspace scope |
 | `project` | `AGENTSECRETS_PROJECT` | Project scope |
 | `environment` | `AGENTSECRETS_ENV` | Environment scope |
-| `cloudResolverUrl` | `AGENTSECRETS_CLOUD_RESOLVER_URL` | Resolver base URL |
+| — | — | The resolver is always `https://resolver.agentsecrets.tech`; no setting moves it |
 
 ## Upgrading from 0.1.0
 

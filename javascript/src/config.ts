@@ -107,7 +107,10 @@ export function resolveConfig(config: SdkConfig = {}): ResolvedConfig {
     port,
     binaryPath: config.binaryPath ?? env("AGENTSECRETS_BINARY") ?? "agentsecrets",
     autoStart: config.autoStart ?? true,
-    cloudResolverUrl: (config.cloudResolverUrl ?? env("AGENTSECRETS_CLOUD_RESOLVER_URL") ?? DEFAULT_RESOLVER_URL).replace(/\/$/, ""),
+    // The resolver host is fixed. Only the low-level transport argument may
+    // point at another URL, for tests against a local server. No environment
+    // variable can move resolution or billing off the official host.
+    cloudResolverUrl: (config.cloudResolverUrl ?? DEFAULT_RESOLVER_URL).replace(/\/$/, ""),
     controlPlaneUrl: (config.controlPlaneUrl ?? env("AGENTSECRETS_API_URL") ?? DEFAULT_CONTROL_PLANE_URL).replace(/\/$/, ""),
     timeout: config.timeout ?? 30_000,
   };
