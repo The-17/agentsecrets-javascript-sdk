@@ -81,7 +81,7 @@ export class AgentSecretsResponse<T = unknown> {
   json(): T {
     try {
       return JSON.parse(this.text) as T;
-    } catch (err) {
+    } catch {
       const preview = this.text.slice(0, 120).split("\n").join(" ");
       throw new SyntaxError(
         `AgentSecretsResponse.json() failed: response is not valid JSON.\n` +

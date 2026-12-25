@@ -89,19 +89,19 @@ function testClientConstruction() {
   section("2. Client Construction");
 
   try {
-    const c = new AgentSecrets({ autoStart: false });
+    new AgentSecrets({ autoStart: false });
     ok("Default construction succeeds");
   } catch (e) { fail("Default construction", e); }
 
   try {
-    const c = new AgentSecrets({ port: 9999, autoStart: false });
+    new AgentSecrets({ port: 9999, autoStart: false });
     ok("Custom port accepted");
   } catch (e) { fail("Custom port", e); }
 
   try {
     const orig = process.env["AGENTSECRETS_PORT"];
     process.env["AGENTSECRETS_PORT"] = "9876";
-    const c = new AgentSecrets({ autoStart: false });
+    new AgentSecrets({ autoStart: false });
     process.env["AGENTSECRETS_PORT"] = orig ?? "";
     ok("AGENTSECRETS_PORT env var read");
   } catch (e) { fail("AGENTSECRETS_PORT env", e); }
@@ -234,7 +234,7 @@ function testHeaderInjectionSafety() {
       try {
         sanitiseHeaderKey(key, "header");
         fail(`sanitiseHeaderKey should reject: ${JSON.stringify(key)}`, new Error("No error thrown"));
-      } catch (e) {
+      } catch {
         ok(`Rejects bad header key: ${JSON.stringify(key)}`);
       }
     } catch (e) { fail(`Header key sanitisation for ${JSON.stringify(key)}`, e); }
@@ -242,7 +242,6 @@ function testHeaderInjectionSafety() {
 
   // Proxy headers take precedence over user headers
   try {
-    const client = new AgentSecrets({ autoStart: false });
     // Can't test the merge directly without a live proxy, but verify buildProxyHeaders works
     const headers = buildProxyHeaders({ url: "https://api.example.com", bearer: "MY_KEY" }, "GET");
     if (headers["X-AS-Inject-Bearer"] !== "MY_KEY") throw new Error("Bearer not set correctly");
