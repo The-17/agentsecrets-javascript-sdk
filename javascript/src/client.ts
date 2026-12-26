@@ -60,9 +60,11 @@ export class AgentSecrets {
       ...(opts.project === undefined && this.config.project !== undefined ? { project: this.config.project } : {}),
       ...(opts.environment === undefined && this.config.environment !== undefined ? { environment: this.config.environment } : {}),
     };
-    const response = this.config.mode === "cloud"
-      ? await cloudCall(merged, this.config)
-      : await localCall(merged, this.config);
+    const mode = opts.mode ?? this.config.mode;
+    const config = mode === this.config.mode ? this.config : { ...this.config, mode };
+    const response = mode === "cloud"
+      ? await cloudCall(merged, config)
+      : await localCall(merged, config);
     return response as AgentSecretsResponse<T>;
   }
 
@@ -98,15 +100,44 @@ export class AgentSecrets {
 
   async withWorkspace<T>(name: string, fn: () => Promise<T>): Promise<T> {
     return this._contextMutex.run(async () => {
+      const configured = this.config.workspace;
+      if (this.config.mode === "cloud") {
+        (this.config as { workspace?: string }).workspace = name;
+        try {
+          return await fn();
+        } finally {
+          if (configured === undefined) delete (this.config as { workspace?: string }).workspace;
+          else (this.config as { workspace?: string }).workspace = configured;
+        }
+      }
+      const previous = await this.workspaces.current();
+      if (previous === undefined) {
+        throw new AgentSecretsError(
+          "withWorkspace requires an active workspace to restore. Select one with `agentsecrets workspace switch` or set AGENTSECRETS_WORKSPACE first."
+        );
+      }
       await this.workspaces.switch(name);
-      const previous = this.config.workspace;
       (this.config as { workspace?: string }).workspace = name;
+      let fnError: unknown;
       try {
         return await fn();
+      } catch (error: unknown) {
+        fnError = error;
+        throw error;
       } finally {
-        if (previous !== undefined) {
+        try {
           await this.workspaces.switch(previous);
-          (this.config as { workspace?: string }).workspace = previous;
+        } catch (error: unknown) {
+          const restoreError = new AgentSecretsError(
+            `withWorkspace failed to restore workspace "${previous}": ${(error as Error).message}`
+          );
+          if (fnError !== undefined) {
+            throw new AggregateError([fnError, restoreError], "withWorkspace failed and could not restore the previous workspace");
+          }
+          throw restoreError;
+        } finally {
+          if (configured === undefined) delete (this.config as { workspace?: string }).workspace;
+          else (this.config as { workspace?: string }).workspace = configured;
         }
       }
     });
@@ -125,13 +156,18 @@ export class AgentSecrets {
     });
   }
 
-  /** Generic control-plane access for advanced callers. */
+  /** Generic control-plane access for advanced callers in cloud mode. */
   async request(method: string, path: string, body?: unknown): Promise<unknown> {
-    if (this.config.mode === "cloud") {
-      return (await cloudRequest(method, path, this.config, body)).data;
+    if (this.config.mode !== "cloud") {
+      throw new AgentSecretsError(
+        "Generic control-plane requests are not supported in local mode: the CLI has no generic HTTP path verb.",
+        { fixHint: "Use mode: 'cloud' with a workload token, or call a specific management client or documented agentsecrets CLI command." }
+      );
     }
-    const parts = path.split("/").filter(Boolean);
-    return localRun([...parts, "--output", "json"], this.config);
+    if (!path.startsWith("/api/") || /[\r\n]/.test(path)) {
+      throw new AgentSecretsError("request() path must start with '/api/' and stay on the configured control plane.");
+    }
+    return (await cloudRequest(method, path, this.config, body)).data;
   }
 
   close(): void {

@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { installInterceptor, uninstallInterceptor } from "../../dist/intercept.js";
+import { DEFAULT_RESOLVER_URL } from "../../dist/config.js";
 import { credential } from "../../dist/credential.js";
 
 describe("fetch interceptor", () => {
@@ -21,7 +22,6 @@ describe("fetch interceptor", () => {
       const restore = installInterceptor({
         mode: "cloud",
         token: "agt_test",
-        cloudResolverUrl: "https://resolver.test",
         environment: "production",
       });
       const response = await fetch("https://api.openai.com/v1/models", {
@@ -29,7 +29,7 @@ describe("fetch interceptor", () => {
         headers: { Authorization: `Bearer ${credential.OPENAI_KEY}` },
       });
       assert.equal(response.status, 200);
-      assert.ok(seenUrl.startsWith("https://resolver.test/v1/resolve"));
+      assert.ok(seenUrl.startsWith(`${DEFAULT_RESOLVER_URL}/v1/resolve`));
       assert.ok(seenBody.includes("{{OPENAI_KEY}}"));
       assert.ok(!seenBody.includes("AS_SECRET_OPENAI_KEY"));
       assert.ok(!seenBody.includes("sk-proj-"));

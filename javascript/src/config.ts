@@ -19,8 +19,6 @@ export interface SdkConfig {
   binaryPath?: string;
   /** Auto-start the local proxy when it is down. Default: true. */
   autoStart?: boolean;
-  /** Cloud resolver. Default: https://resolver.agentsecrets.tech */
-  cloudResolverUrl?: string;
   /** Control plane for management endpoints. Default: https://api.agentsecrets.tech */
   controlPlaneUrl?: string;
   /** Workload token. Default: AGENTSECRETS_TOKEN or AS_AGENT_TOKEN. */
@@ -107,10 +105,11 @@ export function resolveConfig(config: SdkConfig = {}): ResolvedConfig {
     port,
     binaryPath: config.binaryPath ?? env("AGENTSECRETS_BINARY") ?? "agentsecrets",
     autoStart: config.autoStart ?? true,
-    // The resolver host is fixed. Only the low-level transport argument may
-    // point at another URL, for tests against a local server. No environment
-    // variable can move resolution or billing off the official host.
-    cloudResolverUrl: (config.cloudResolverUrl ?? DEFAULT_RESOLVER_URL).replace(/\/$/, ""),
+    // The resolver host is fixed. Only ResolvedConfig.cloudResolverUrl, the
+    // low-level transport argument, may point at another URL for tests.
+    // Neither public config nor any environment variable can move resolution
+    // or billing off the official host.
+    cloudResolverUrl: DEFAULT_RESOLVER_URL,
     controlPlaneUrl: (config.controlPlaneUrl ?? env("AGENTSECRETS_API_URL") ?? DEFAULT_CONTROL_PLANE_URL).replace(/\/$/, ""),
     timeout: config.timeout ?? 30_000,
   };

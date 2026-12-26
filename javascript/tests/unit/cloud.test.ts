@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { cloudCall } from "../../dist/cloud.js";
-import { resolveConfig } from "../../dist/config.js";
+import { resolveConfig, type ResolvedConfig } from "../../dist/config.js";
 import { credential } from "../../dist/credential.js";
 import {
   AgentSecretsError,
@@ -9,13 +9,15 @@ import {
   DomainNotAllowed,
 } from "../../dist/types.js";
 
-const config = resolveConfig({
-  mode: "cloud",
-  token: "agt_test",
+const config: ResolvedConfig = {
+  ...resolveConfig({
+    mode: "cloud",
+    token: "agt_test",
+    workspace: "ws1",
+    environment: "production",
+  }),
   cloudResolverUrl: "https://resolver.test",
-  workspace: "ws1",
-  environment: "production",
-});
+};
 
 function jsonResponse(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });

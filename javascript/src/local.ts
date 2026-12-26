@@ -78,7 +78,7 @@ export function buildCallArgs(opts: CallOptions, config: ResolvedConfig): string
   for (const [param, key] of Object.entries(opts.query ?? {})) args.push("--query", `${param}=${key}`);
   for (const [path, key] of Object.entries(opts.bodyField ?? {})) args.push("--body-field", `${path}=${key}`);
   for (const [field, key] of Object.entries(opts.formField ?? {})) args.push("--form-field", `${field}=${key}`);
-  for (const [name, value] of Object.entries(opts.setHeaders ?? {})) args.push("--set-header", `${name}=${value}`);
+  for (const [name, value] of Object.entries({ ...opts.headers, ...opts.setHeaders })) args.push("--set-header", `${name}=${value}`);
   if (config.token !== undefined) args.push("--token", config.token);
 
   const mode = opts.mode ?? config.mode;
@@ -179,17 +179,31 @@ export async function localRun(
   expectJson = true
 ): Promise<{ stdout: string; stderr: string; data?: unknown }> {
   const binary = await resolveBinary(config);
+  let stdout: string;
+  let stderr: string;
   try {
     const result = await execFileAsync(binary, args, {
       timeout: config.timeout,
       maxBuffer: 8 * 1024 * 1024,
       env: process.env as NodeJS.ProcessEnv,
     });
-    if (!expectJson) return { stdout: result.stdout, stderr: result.stderr };
-    const parsed = JSON.parse(result.stdout.trim()) as { data?: unknown };
-    return { stdout: result.stdout, stderr: result.stderr, data: parsed.data };
+    stdout = result.stdout;
+    stderr = result.stderr;
   } catch (error: unknown) {
     const e = error as { stderr?: string; message?: string };
-    throw new AgentSecretsError(`agentsecrets ${args[0]} failed: ${(e.stderr ?? e.message ?? "unknown error").slice(0, 500)}`);
+    throw new AgentSecretsError(`agentsecrets ${args[0]} failed: ${(e.stderr || e.message || "unknown error").slice(0, 500)}`);
   }
+  if (!expectJson) return { stdout, stderr };
+  let parsed: { ok?: boolean; data?: unknown; error?: string };
+  try {
+    parsed = JSON.parse(stdout.trim()) as typeof parsed;
+  } catch {
+    throw new AgentSecretsError(`agentsecrets ${args[0]} ${args[1] ?? ""} did not emit a JSON envelope`);
+  }
+  if (parsed.ok !== true) {
+    throw new AgentSecretsError(
+      parsed.error ?? `agentsecrets ${args[0]} ${args[1] ?? ""} returned a malformed envelope`
+    );
+  }
+  return { stdout, stderr, data: parsed.data };
 }

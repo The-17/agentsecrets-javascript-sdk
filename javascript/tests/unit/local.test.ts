@@ -37,4 +37,17 @@ describe("local CLI argv", () => {
     assert.ok(args.includes("--expect-project"));
     assert.ok(args.includes("--expect-env"));
   });
+
+  it("forwards public headers as --set-header alongside setHeaders", () => {
+    const args = buildCallArgs({
+      url: "https://api.stripe.com/v1/charges",
+      headers: { "Content-Type": "application/json", "X-Trace-Id": "abc123" },
+      setHeaders: { "X-Trace-Id": "override" },
+    }, config);
+    const setHeaders: string[] = [];
+    for (let i = 0; i < args.length; i++) {
+      if (args[i] === "--set-header" && args[i + 1] !== undefined) setHeaders.push(args[i + 1]!);
+    }
+    assert.deepEqual(setHeaders, ["Content-Type=application/json", "X-Trace-Id=override"]);
+  });
 });

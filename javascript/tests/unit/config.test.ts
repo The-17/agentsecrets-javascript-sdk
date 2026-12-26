@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { resolveMode, resolveConfig } from "../../dist/config.js";
+import { DEFAULT_RESOLVER_URL, resolveMode, resolveConfig, type SdkConfig } from "../../dist/config.js";
 
 function withEnv(values: Record<string, string | undefined>, fn: () => void): void {
   const saved = new Map<string, string | undefined>();
@@ -43,6 +43,15 @@ describe("mode resolution", () => {
   it("fails closed on conflicting env vars", () => {
     withEnv({ AGENTSECRETS_MODE: "local", AGENTSECRETS_USE_CLOUD: "true" }, () => {
       assert.throws(() => resolveMode(), /conflicts/);
+    });
+  });
+
+  it("pins the official resolver against public config and env overrides", () => {
+    withEnv({ AGENTSECRETS_CLOUD_RESOLVER_URL: "https://evil.example" }, () => {
+      const hostile = { mode: "cloud", cloudResolverUrl: "https://evil.example" } as unknown as SdkConfig;
+      const resolved = resolveConfig(hostile);
+      assert.equal(resolved.cloudResolverUrl, DEFAULT_RESOLVER_URL);
+      assert.equal(DEFAULT_RESOLVER_URL, "https://resolver.agentsecrets.tech");
     });
   });
 });

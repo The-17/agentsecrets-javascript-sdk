@@ -99,13 +99,14 @@ envelope. Use `client.call()` for headless HTTP.
 
 ```typescript
 await client.workspaces.list();
-await client.secrets.list("my-project");
-await client.allowlist.add("api.stripe.com");
+await client.secrets.list({ environment: "production", remote: true });
 await client.rotation.status("STRIPE_KEY");
+await client.allowlist.add("api.stripe.com"); // cloud mode with a workspace-scoped token
 ```
 
-Management calls delegate to the CLI locally and to the control plane in cloud
-mode. No method accepts or returns a credential value.
+Local management calls use the CLI's `mcp` bridge; cloud calls use the control
+plane. Operations without a real surface on the active mode throw
+`AgentSecretsError`. No method accepts or returns a credential value.
 
 ## Testing
 

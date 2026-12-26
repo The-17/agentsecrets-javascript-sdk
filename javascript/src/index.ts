@@ -22,7 +22,7 @@ export type {
   SpawnResult,
   ProxyStatus,
 } from "./types.js";
-export type { SecretMeta, WorkspaceMeta, AllowlistEntry, RotationStatus } from "./management.js";
+export type { SecretMeta, SecretsListOptions, WorkspaceMeta, AllowlistEntry, RotationStatus } from "./management.js";
 
 export {
   AgentSecretsError,
