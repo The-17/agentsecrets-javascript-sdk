@@ -98,7 +98,15 @@ function requireDomain(domain: string, operation: string): string {
 }
 
 export class SecretsClient {
-  constructor(private readonly config: ResolvedConfig) {}
+  private readonly getConfig: () => ResolvedConfig;
+
+  constructor(getConfig: () => ResolvedConfig) {
+    this.getConfig = getConfig;
+  }
+
+  private get config(): ResolvedConfig {
+    return this.getConfig();
+  }
 
   async list(options: SecretsListOptions = {}): Promise<SecretMeta[]> {
     if (this.config.mode === "local") {
@@ -154,7 +162,15 @@ export class SecretsClient {
 }
 
 export class WorkspacesClient {
-  constructor(private readonly config: ResolvedConfig) {}
+  private readonly getConfig: () => ResolvedConfig;
+
+  constructor(getConfig: () => ResolvedConfig) {
+    this.getConfig = getConfig;
+  }
+
+  private get config(): ResolvedConfig {
+    return this.getConfig();
+  }
 
   async list(): Promise<WorkspaceMeta[]> {
     if (this.config.mode === "local") {
@@ -209,7 +225,15 @@ export class WorkspacesClient {
 }
 
 export class AllowlistClient {
-  constructor(private readonly config: ResolvedConfig) {}
+  private readonly getConfig: () => ResolvedConfig;
+
+  constructor(getConfig: () => ResolvedConfig) {
+    this.getConfig = getConfig;
+  }
+
+  private get config(): ResolvedConfig {
+    return this.getConfig();
+  }
 
   private failLocal(verb: string, fixHint: string): never {
     throw new AgentSecretsError(
@@ -274,10 +298,14 @@ export class AllowlistClient {
 }
 
 export class RotationClient {
-  constructor(private readonly config: ResolvedConfig) {}
+  private readonly getConfig: () => ResolvedConfig;
+
+  constructor(getConfig: () => ResolvedConfig) {
+    this.getConfig = getConfig;
+  }
 
   async status(key: string): Promise<RotationStatus> {
-    return new SecretsClient(this.config).status(key);
+    return new SecretsClient(this.getConfig).status(key);
   }
 
   /**

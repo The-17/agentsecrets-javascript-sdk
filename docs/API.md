@@ -87,11 +87,11 @@ Exit code conventions: `0` = success, `1` = process error, `124` = timed out, `1
 
 ### `client.withWorkspace<T>(name, fn): Promise<T>`
 
-Switches to `name`, runs `fn()`, then restores the previous workspace. Restores even if `fn()` throws.
+Scopes SDK calls to `name` for the duration of `fn()`, then restores the previous scope even if `fn()` throws. The scope is async-context-local: concurrent calls on the same client keep their own workspace, and local mode passes the CLI's per-process `AGENTSECRETS_WORKSPACE` override instead of mutating shared CLI selection.
 
 ### `client.withProject<T>(name, fn): Promise<T>`
 
-Same pattern for projects.
+Same async-context-local scoping for projects.
 
 ---
 

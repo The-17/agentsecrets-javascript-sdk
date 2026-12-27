@@ -38,6 +38,21 @@ interface CallEnvelope {
   message?: string;
 }
 
+/**
+ * Build the child environment from the resolved scope. The CLI honors
+ * AGENTSECRETS_WORKSPACE and AGENTSECRETS_ENV as per-process overrides, so
+ * passing them here scopes child commands without mutating shared CLI state.
+ */
+function scopedEnv(config: ResolvedConfig): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = { ...process.env };
+  if (config.workspace !== undefined) env.AGENTSECRETS_WORKSPACE = config.workspace;
+  else delete env.AGENTSECRETS_WORKSPACE;
+  if (config.environment !== undefined) env.AGENTSECRETS_ENV = config.environment;
+  else delete env.AGENTSECRETS_ENV;
+  if (config.project === undefined) delete env.AGENTSECRETS_PROJECT;
+  return env;
+}
+
 function flattenHeaders(raw: Record<string, string | string[]> | undefined): Record<string, string> {
   const out: Record<string, string> = {};
   if (!raw) return out;
@@ -108,7 +123,7 @@ export async function localCall(opts: CallOptions, config: ResolvedConfig): Prom
     const result = await execFileAsync(binary, args, {
       timeout: opts.timeout ?? config.timeout,
       maxBuffer: 8 * 1024 * 1024,
-      env: process.env as NodeJS.ProcessEnv,
+      env: scopedEnv(config),
     });
     stdout = result.stdout;
     stderr = result.stderr;
@@ -148,10 +163,12 @@ export async function localSpawn(opts: SpawnOptions, config: ResolvedConfig): Pr
   const args = ["env", "--", ...opts.command];
 
   return new Promise<SpawnResult>((resolvePromise) => {
+    const env = scopedEnv(config);
+    if (config.token !== undefined) env.AGENTSECRETS_TOKEN = config.token;
     const proc = nodeSpawn(binary, args, {
       stdio: opts.capture === false ? "inherit" : "pipe",
       timeout: opts.timeout,
-      env: { ...process.env, ...(config.token !== undefined ? { AGENTSECRETS_TOKEN: config.token } : {}) },
+      env,
     });
     let stdout = "";
     let stderr = "";
@@ -185,7 +202,7 @@ export async function localRun(
     const result = await execFileAsync(binary, args, {
       timeout: config.timeout,
       maxBuffer: 8 * 1024 * 1024,
-      env: process.env as NodeJS.ProcessEnv,
+      env: scopedEnv(config),
     });
     stdout = result.stdout;
     stderr = result.stderr;

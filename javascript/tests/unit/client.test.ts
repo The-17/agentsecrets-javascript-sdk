@@ -96,7 +96,7 @@ describe("AgentSecrets client", () => {
     try {
       const client = new AgentSecrets({ mode: "cloud", token: "agt_test" });
       const result = await client.withWorkspace("temp", async () => {
-        assert.equal(client.config.workspace, "temp");
+        assert.equal(client.config.workspace, undefined);
         await client.call({ url: "https://example.com" });
         return "ok";
       });
@@ -128,6 +128,54 @@ describe("AgentSecrets client", () => {
       );
       assert.equal(client.config.workspace, "home");
       assert.deepEqual(urls, [`${DEFAULT_RESOLVER_URL}/v1/resolve`]);
+    } finally {
+      globalThis.fetch = original;
+    }
+  }));
+
+  it("isolates concurrent cloud calls from withWorkspace and withProject scopes", () => withCleanWorkspaceEnv(async () => {
+    const original = globalThis.fetch;
+    const scopes = new Map<string, { workspace?: string; project?: string }>();
+    const headers = new Map<string, string | undefined>();
+    let entered!: () => void;
+    const started = new Promise<void>((resolve) => { entered = resolve; });
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    globalThis.fetch = (async (_url: string | URL | Request, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body ?? "{}")) as {
+        target_url: string;
+        scope?: { workspace_id?: string; project_id?: string };
+      };
+      scopes.set(body.target_url, { workspace: body.scope?.workspace_id, project: body.scope?.project_id });
+      headers.set(body.target_url, (init?.headers as Record<string, string> | undefined)?.["X-AS-Workspace-ID"]);
+      return jsonResponse(200, { status_code: 200, body: '{"ok":true}' });
+    }) as typeof globalThis.fetch;
+    try {
+      const client = new AgentSecrets({ mode: "cloud", token: "agt_test", workspace: "home", project: "base-project" });
+      const inside = client.withWorkspace("temp", async () => {
+        entered();
+        await gate;
+        await client.call({ url: "https://inside.example" });
+      });
+      await started;
+      const outside = client.call({ url: "https://outside.example" });
+      release();
+      await Promise.all([inside, outside]);
+
+      assert.deepEqual(scopes.get("https://inside.example"), { workspace: "temp", project: "base-project" });
+      assert.equal(headers.get("https://inside.example"), "temp");
+      assert.deepEqual(scopes.get("https://outside.example"), { workspace: "home", project: "base-project" });
+      assert.equal(headers.get("https://outside.example"), "home");
+
+      const insideProject = client.withProject("scoped-project", async () => {
+        await client.call({ url: "https://inside-project.example" });
+      });
+      const outsideProject = client.call({ url: "https://outside-project.example" });
+      await Promise.all([insideProject, outsideProject]);
+      assert.deepEqual(scopes.get("https://inside-project.example"), { workspace: "home", project: "scoped-project" });
+      assert.deepEqual(scopes.get("https://outside-project.example"), { workspace: "home", project: "base-project" });
+      assert.equal(client.config.workspace, "home");
+      assert.equal(client.config.project, "base-project");
     } finally {
       globalThis.fetch = original;
     }
